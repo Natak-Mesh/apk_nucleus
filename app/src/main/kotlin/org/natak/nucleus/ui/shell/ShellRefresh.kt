@@ -13,29 +13,47 @@ import org.natak.nucleus.net.str
 // ShellViewModel: page build + dynamic refresh + status header (web: cli.js
 // build/startTimer, app.js refreshHeaderOnce/refreshHeader).
 
-/** Fetch the current page's item model. A refresh never overlaps a build. */
+/**
+ * Fetch the current page's item model. A refresh never overlaps a build and
+ * never rebuilds under an open field editor (web: cli.js build()).
+ */
 internal fun ShellViewModel.build(isRefresh: Boolean) {
   if (isRefresh && buildJob?.isActive == true) return
+  if (isRefresh && _ui.value.editing != null) return
   buildJob?.cancel()
+  buildJob = viewModelScope.launch { runBuild() }
+}
+
+/** web: S.reload() — rebuild now and wait for it (refused mid-edit). */
+internal suspend fun ShellViewModel.reloadNow() {
+  if (_ui.value.editing != null) return
+  buildJob?.cancel()
+  val job = viewModelScope.launch { runBuild() }
+  buildJob = job
+  job.join()
+}
+
+private suspend fun ShellViewModel.runBuild() {
   val page = _ui.value.page
-  val ctx = PageCtx(api, prefs, params)
-  buildJob =
-    viewModelScope.launch {
-      try {
-        val items = page.build(ctx)
-        _ui.update {
-          if (it.page.key == page.key) it.copy(items = items, loading = false, error = null) else it
-        }
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        _ui.update {
-          if (it.page.key == page.key)
-            it.copy(items = emptyList(), loading = false, error = "page error: ${e.message}")
-          else it
-        }
-      }
+  val ctx = PageCtx(api, prefs, params, this)
+  try {
+    val items = page.build(ctx)
+    // web: render() recreates #shell-msg empty on every rebuild, so a rebuild
+    // clears the status line (actions that want it kept set it afterwards).
+    _ui.update {
+      if (it.page.key == page.key && it.editing == null)
+        it.copy(items = items, loading = false, error = null, msg = null)
+      else it
     }
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: Exception) {
+    _ui.update {
+      if (it.page.key == page.key)
+        it.copy(items = emptyList(), loading = false, error = "page error: ${e.message}")
+      else it
+    }
+  }
 }
 
 /** Auto-refresh for `dynamic` pages, only while the app is visible. */

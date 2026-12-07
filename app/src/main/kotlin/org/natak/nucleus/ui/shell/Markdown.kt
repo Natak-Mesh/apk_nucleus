@@ -25,27 +25,27 @@ import org.natak.nucleus.ui.theme.NucleusColors
  * (cli.js mdToHtml): paragraphs, "- " lists, "| a | b |" tables, ### subheads,
  * **bold**, `code`. Links keep their text only.
  */
-private sealed interface Block {
-  data class Para(val text: String) : Block
+private sealed interface MdBlock {
+  data class Para(val text: String) : MdBlock
 
-  data class Head(val text: String) : Block
+  data class Head(val text: String) : MdBlock
 
-  data class Bullets(val items: List<String>) : Block
+  data class Bullets(val items: List<String>) : MdBlock
 
-  data class Table(val rows: List<List<String>>) : Block
+  data class Table(val rows: List<List<String>>) : MdBlock
 }
 
-private fun parse(md: String): List<Block> {
-  val out = mutableListOf<Block>()
+private fun parse(md: String): List<MdBlock> {
+  val out = mutableListOf<MdBlock>()
   val para = mutableListOf<String>()
   var list: MutableList<String>? = null
   var table: MutableList<String>? = null
   fun flush() {
-    if (para.isNotEmpty()) out += Block.Para(para.joinToString(" "))
-    list?.let { out += Block.Bullets(it) }
+    if (para.isNotEmpty()) out += MdBlock.Para(para.joinToString(" "))
+    list?.let { out += MdBlock.Bullets(it) }
     table?.let { t ->
       val rows = t.filterNot { Regex("""^\s*\|?\s*:?-+""").containsMatchIn(it) }
-      out += Block.Table(rows.map { r -> r.trim().removePrefix("|").removeSuffix("|").split("|").map { it.trim() } })
+      out += MdBlock.Table(rows.map { r -> r.trim().removePrefix("|").removeSuffix("|").split("|").map { it.trim() } })
     }
     para.clear()
     list = null
@@ -58,7 +58,7 @@ private fun parse(md: String): List<Block> {
     }
     if (Regex("^#{3,} ").containsMatchIn(line)) {
       flush()
-      out += Block.Head(line.replace(Regex("^#+ "), ""))
+      out += MdBlock.Head(line.replace(Regex("^#+ "), ""))
       continue
     }
     if (Regex("""^\s*\|""").containsMatchIn(line)) {
@@ -109,9 +109,9 @@ fun MarkdownText(md: String, modifier: Modifier = Modifier) {
   Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
     for (b in parse(md)) {
       when (b) {
-        is Block.Para -> Text(inline(b.text), style = body)
-        is Block.Head -> Text(inline(b.text), style = body, fontWeight = FontWeight.Bold)
-        is Block.Bullets ->
+        is MdBlock.Para -> Text(inline(b.text), style = body)
+        is MdBlock.Head -> Text(inline(b.text), style = body, fontWeight = FontWeight.Bold)
+        is MdBlock.Bullets ->
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (li in b.items) {
               Row {
@@ -120,7 +120,7 @@ fun MarkdownText(md: String, modifier: Modifier = Modifier) {
               }
             }
           }
-        is Block.Table ->
+        is MdBlock.Table ->
           Column(modifier = Modifier.horizontalScroll(rememberScrollState())) {
             b.rows.forEachIndexed { ri, cells ->
               Row {

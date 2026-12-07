@@ -20,6 +20,8 @@ class NucleusApp : Application() {
     link = NodeLink(getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager)
     api = NodeApi(link)
     prefs = Prefs(this)
+    // web: index.html pre-paint loader applies the saved theme.
+    org.natak.nucleus.ui.theme.NucleusColors.setTheme(prefs.theme())
     link.start()
   }
 }

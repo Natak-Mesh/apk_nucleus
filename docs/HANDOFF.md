@@ -40,7 +40,7 @@ that time.
 |---|---|
 | Path | `/home/natak/Desktop/Repos/apk_nucleus` |
 | Remote | `https://github.com/Natak-Mesh/apk_nucleus` (branch `main`) |
-| Last commit | `d04f4a0` Step 3 spec + handoff. **All session-2 work (project + code + docs) may be uncommitted** — run `git status`; if so, give me: `git add -A && git commit -m "Step 3 group 1: shell, header, home; install doc" && git push` |
+| Last commit | `d04f4a0` Step 3 spec + handoff. **All session-2 work (project + code + docs) may be uncommitted** — run `git status`; if so, give me: `git add -A && git commit -m "Step 3 group 1: shell, header, home; per-phone install doc; session-3 handoff" && git push` |
 | Docs | `README.md`, `docs/01-android-tooling.md`, `docs/02-lineageos-pixel4xl.md`, `docs/03-dashboard-app.md` (spec + decisions §6 + Log), **`docs/04-install-on-a-phone.md`** (per-phone setup), `docs/HANDOFF.md` |
 | Git author | Nathan Boyette |
 
@@ -90,6 +90,40 @@ SDK 37 · debug-signed, `adb install`.
   - `ui/theme/` — `NucleusColors` (classic palette), dark Material scheme.
 - `res/xml/network_security_config.xml` — cleartext HTTP allowed.
 - Gotcha: **no `--` inside XML comments** (broke a build).
+
+### How the shell works / how to add a page
+- Mirrors `cli.js`: `ShellViewModel.go(key, params)` pushes the current page on
+  a stack, sets the new page, runs its `build(PageCtx)`, and (if `dynamic`)
+  re-runs build every N ms while the app is visible. `back()` closes help
+  first, then pops the stack (system Back via `BackHandler`).
+- A page = `PageDef(key, title, help, dynamic, build)` in `ui/pages/Pages.kt`.
+  To implement one: write `suspend fun buildX(ctx: PageCtx): List<Item>` in a
+  new `ui/pages/XPage.kt` (port `PAGES.x.build()` from `app.js` line by line —
+  same endpoints, same labels, same conditions), then replace `notBuilt` for
+  that key in `Pages.kt`.
+- `ctx.api.get(path)` returns `ApiResult(ok, status, d)` like the web's
+  `jget`; read JSON with `d["a"]["b"].str` etc. (`net/JsonExt.kt`).
+- Build errors become "page error: …" on the page (like the web). Header
+  errors leave the header unchanged.
+- Help: `PageDef.help` = manual page, optionally `#section`; same subset of
+  markdown as `cli.js` `mdToHtml`.
+
+### Session 2 history (what happened, so you don't repeat it)
+1. Settled the 8 decisions (above), recorded in spec §6.
+2. `android create empty-activity` into `/tmp/nucleus-scaffold`, fixed
+   compileSdk to `release(37){minorApiLevel=0}`, removed `jvmToolchain(17)`,
+   built, copied into the repo root. Template "Hello Android" ran on the phone.
+3. Upgraded AGP 9.0.1 → 9.5.3 (9.0.1 warned it was too old for compileSdk
+   37.0); AGP 9.5 requires Gradle ≥ 9.6.0 → wrapper updated (with sha256).
+4. Removed template sample code (`ui/main`, `DataRepository`, Navigation 3).
+5. Wrote group 1. Build failed once: `--` in an XML comment in `colors.xml`.
+6. App showed `failed to connect to 10.20.42.1 port 80 … after 500 ms` —
+   two causes, both fixed: (a) Android 17 `ACCESS_LOCAL_NETWORK` runtime
+   permission (added to manifest + requested at launch); (b) LineageOS
+   per-app firewall had the app at `REJECT_ALL` → turned Network access ON in
+   Settings. Documented in `docs/04-install-on-a-phone.md`.
+7. Verified on phone (screenshot): header `node 0042-nucleus · ip 10.20.1.42 ·
+   mesh 1 node` (green), Main Menu in web order with TAK SERVER, no HALOW.
 
 ### Per-phone setup (REQUIRED on every phone — `docs/04-install-on-a-phone.md`)
 1. Tap **Allow** on the "Nearby devices" prompt (Android 17 `ACCESS_LOCAL_NETWORK`).

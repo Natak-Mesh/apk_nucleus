@@ -1,34 +1,38 @@
 package org.natak.nucleus.ui.theme
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-/** Material 3 dark scheme built from the web dashboard's classic colours. */
-private val ClassicScheme =
-  darkColorScheme(
-    primary = NucleusColors.accent,
-    onPrimary = NucleusColors.onAccent,
-    secondary = NucleusColors.accent,
-    onSecondary = NucleusColors.onAccent,
-    tertiary = NucleusColors.warn,
-    background = NucleusColors.bg,
-    onBackground = NucleusColors.text,
-    surface = NucleusColors.bg,
-    onSurface = NucleusColors.text,
-    surfaceVariant = NucleusColors.card,
-    onSurfaceVariant = NucleusColors.textDim,
-    surfaceContainerLowest = NucleusColors.deep,
-    surfaceContainerLow = NucleusColors.card,
-    surfaceContainer = NucleusColors.card,
-    surfaceContainerHigh = NucleusColors.card,
-    surfaceContainerHighest = NucleusColors.card,
-    outline = NucleusColors.border,
-    outlineVariant = NucleusColors.border,
-    error = NucleusColors.off,
+/** Material 3 scheme built from one web dashboard theme palette. */
+private fun scheme(p: Palette): ColorScheme {
+  val base = if (p.light) lightColorScheme() else darkColorScheme()
+  return base.copy(
+    primary = p.accent,
+    onPrimary = p.onAccent,
+    secondary = p.accent,
+    onSecondary = p.onAccent,
+    tertiary = p.warn,
+    background = p.bg,
+    onBackground = p.text,
+    surface = p.bg,
+    onSurface = p.text,
+    surfaceVariant = p.card,
+    onSurfaceVariant = p.textDim,
+    surfaceContainerLowest = p.deep,
+    surfaceContainerLow = p.card,
+    surfaceContainer = p.card,
+    surfaceContainerHigh = p.card,
+    surfaceContainerHighest = p.card,
+    outline = p.border,
+    outlineVariant = p.border,
+    error = p.off,
   )
+}
 
 @Composable
 fun NucleusTheme(content: @Composable () -> Unit) {
-  MaterialTheme(colorScheme = ClassicScheme, typography = Typography, content = content)
+  MaterialTheme(colorScheme = scheme(NucleusColors.palette), typography = Typography, content = content)
 }
