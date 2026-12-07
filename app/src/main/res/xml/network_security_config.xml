@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The node API is plain HTTP on the node's AP (http://<gateway>/api/v1).
+     The node address differs per node (10.20.<id>.1, <id>.local, manual
+     override), so cleartext is allowed for all hosts. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

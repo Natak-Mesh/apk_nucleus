@@ -427,8 +427,17 @@ only)"), Transport, LoRa STT (if `lora.enabled`). "Set channel" select
 ### 3.35 Soft-PTT handset (`/voice` → `voice.html`)
 Separate page: WebSocket `/voice-ws` (binary audio frames + JSON control
 `hello`, `transport`, `channel`, `ptt {down: true|false}`), mic capture and
-playback. **Read `voice.html` in full before porting** (audio format, sample
-rate, framing, resampling).
+playback. Protocol (from `voice.html`):
+
+- Audio: **16 kHz mono S16_LE, 20 ms frames = 320 samples = 640 bytes**, binary
+  WS messages both ways; web uses a ~4-frame (80 ms) playback jitter buffer.
+- Client → server JSON: `{"type":"hello"}` on open, `{"type":"ptt","down":true|false}`,
+  `{"type":"channel","n":N}`, `{"type":"transport","mode":"ip"|"stream"}`
+  (`stream` only if `stream.enabled && stream.ready`).
+- Server → client JSON status: `node_id`, `hardware`, `wrong_ptt`, `channels`,
+  `channel`, `transport`, `stream`, `sources` (talkers: node id, `lora`, `lora-<name>`).
+- Reconnect 1.5 s after close. Web forces HTTPS only for browser mic access;
+  nginx proxies `/voice-ws` on :80 and :443 to the daemon (127.0.0.1:5557).
 
 ---
 
@@ -466,19 +475,30 @@ Cross-checked against the V3_OS 0.26.3 backend (`api.py` + routers): all present
    Reticulum read marks.
 5. **Confirm / prompt dialogs** for the same actions as the web UI.
 6. **Downloads** (TAK certs) via Android download / share.
+7. **Local network permission** (Android 17 / API 37): `ACCESS_LOCAL_NETWORK`
+   declared in the manifest and requested at launch ("Nearby devices" prompt).
+   Done.
+8. **LineageOS per-app Network access** must be switched ON by hand on every
+   phone (phone setting, not app code). See
+   [04-install-on-a-phone.md](04-install-on-a-phone.md).
 
-## 6. Open decisions (settle at the start of the next session)
+## 6. Decisions (settled 2026-12-06, session 2)
 
-| # | Decision | Notes |
+| # | Decision | Answer |
 |---|---|---|
-| 1 | UI toolkit | Jetpack Compose (Kotlin) vs classic Views |
-| 2 | Look | Replicate the TUI look (themes, monospace, list rows) vs native Material showing the same pages/data |
-| 3 | Navigation | Touch list (tap = ENTER, system Back = BACK) vs also keeping ▲ ▼ ENTER BACK buttons |
-| 4 | Voice handset (`/voice`) | In the first version, or later (mic + audio WebSocket work) |
-| 5 | Build order | Suggested: shell + header + home → monitor → radios → meshtastic → reticulum → config / update / node → rest |
-| 6 | Package / app name | e.g. `org.natak.nucleus` / "Nucleus" |
-| 7 | Min SDK | 37 (this phone only) vs lower to support other phones |
-| 8 | Signing | Debug-signed APK via `adb install` vs a release key |
+| 1 | UI toolkit | **Jetpack Compose** (Kotlin) |
+| 2 | Look | **Native Material**, showing the same pages / values / actions as the web UI |
+| 3 | Navigation | **Touch only**: tap = ENTER, system Back = BACK (no on-screen ▲ ▼ ENTER BACK) |
+| 4 | Voice handset (`/voice`) | **Placeholder** screen for now; implement later |
+| 5 | Build order | shell + header + home → monitor → radios → meshtastic → reticulum → config / update / node → rest |
+| 6 | Package / app name | **`org.natak.nucleus`** / **"Nucleus"** |
+| 7 | Min SDK | **29** (Android 10+); compileSdk / targetSdk 37 |
+| 8 | Signing | **Debug-signed**, installed with `adb install` (for now) |
+
+Note on themes (decision 2): the web UI's `node` page has a theme select
+(classic / htop / day / dark / night). With native Material the app keeps the
+same select and maps each to a Material colour scheme using the `cli.css`
+colours.
 
 ## Log
 
@@ -487,3 +507,10 @@ Cross-checked against the V3_OS 0.26.3 backend (`api.py` + routers): all present
 | 2026-12-06 | Read V3_OS 0.26.3 web UI (`index.html`, `app.js`, `cli.js`, `cli.css`, `portal.html`, `voice.html` outline) | 34 `PAGES` + `/voice` mapped; spec written |
 | 2026-12-06 | Checked doc sections against `PAGES` keys in `app.js` | All 34 covered, none extra |
 | 2026-12-06 | Cross-checked dashboard endpoints against backend routes | All present |
+| 2026-12-06 | Settled the 8 open decisions (§6) | Compose, Material, touch-only, voice placeholder, `org.natak.nucleus`, minSdk 29, debug-signed |
+| 2026-12-06 | `android create empty-activity` → copied to repo root | Gradle 9.1.0 wrapper, AGP 9.0.1, Kotlin 2.3.20, Compose BOM 2026.03.01. Changes: `compileSdk { version = release(37) { minorApiLevel = 0 } }` (SDK has `android-37.0`, not `android-37`); removed `jvmToolchain(17)` to use the installed JDK 21. `./gradlew assembleDebug` succeeded (AGP warns it is older than compileSdk 37.0; 9.5.3 is available) |
+| 2026-12-06 | Installed scaffold on the phone | Runs; shows template "Hello Android" |
+| 2026-12-06 | Group 1 code: shell + header + home | AGP 9.5.3 + Gradle 9.6.0 wrapper; added OkHttp 5.5.1, kotlinx-serialization-json 1.10.0; removed template sample code and Navigation 3. Cleartext HTTP allowed (`network_security_config.xml`); process bound to Wi-Fi (`NodeLink`, request Wi-Fi without INTERNET capability); node = Wi-Fi gateway. Header (node/ip/mesh, 5 s), `?` help (manual markdown), page stack + system Back, `dynamic` refresh, home menu with ● markers and HALOW/TAK conditions. Other 33 pages show "not built yet". Built OK after fixing `--` in an XML comment |
+| 2026-12-06 | First run on phone | "failed to connect to 10.20.42.1:80": Android 17 (targetSdk 37) blocks LAN traffic without runtime permission `ACCESS_LOCAL_NETWORK`. Fix: declared in manifest + requested at launch in `MainActivity` |
+| 2026-12-06 | After granting Nearby devices: same error | LineageOS firewall had the app blocked (`dumpsys netpolicy`: `UID=10201 policy=262144 (REJECT_ALL)`). Fix on phone: Settings → Apps → Nucleus → Mobile data & Wi-Fi → Network access ON. Documented in `04-install-on-a-phone.md` |
+| 2026-12-06 | **Group 1 tested on Pixel 4 XL vs node 42** | Works: header `node 0042-nucleus`, `ip 10.20.1.42`, `mesh 1 node` (green); Main Menu matches web order, TAK SERVER shown, HALOW hidden (radio not present). Not yet checked by Nathan: `?` help, ● markers, Back from placeholder pages |
