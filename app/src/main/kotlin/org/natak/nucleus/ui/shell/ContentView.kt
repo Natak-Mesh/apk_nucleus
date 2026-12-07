@@ -135,5 +135,7 @@ private fun BlockView(blk: Block) {
         modifier = Modifier.fillMaxWidth().background(NucleusColors.card).padding(12.dp),
       )
     is Block.Dyn -> for (i in blk.render()) BlockView(i)
+    is Block.Mesh -> MeshViewBlock(blk.view)
+    is Block.Lora -> LoraViewBlock(blk.nodes)
   }
 }
