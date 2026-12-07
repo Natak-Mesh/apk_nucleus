@@ -255,9 +255,8 @@ back to `0042-nucleus-ap` by hand. To stop it happening, forget the other networ
 (Settings → Network & internet → Internet → SETUP-B8AD → Forget, or
 `adb shell cmd wifi forget-network 0`).
 
-Note for step 3: the node runs V3 OS **0.26.3**; the local `V3_OS` checkout is
-0.26.1. Pull `V3_OS` before mirroring the dashboard so the app matches the
-node.
+Node and local `V3_OS` checkout are both V3 OS **0.26.3** (local HEAD
+`1752d08`, 2026-12-06) — the app is built against this version.
 
 Note: fastboot 37.0.3 prints `Fetching super ... FAILED (... Invalid command
 fetch:super ...)` before each flash. The Pixel 4 XL bootloader doesn't support

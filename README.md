@@ -15,4 +15,6 @@ Scope is limited to the three steps below. ATAK integration is out of scope
 |---|---|---|---|
 | 1 | Android tooling on the build laptop | Done | [docs/01-android-tooling.md](docs/01-android-tooling.md) |
 | 2 | LineageOS (no GApps) on the Pixel 4 XL | Done (LineageOS 24.0, Android 17; on Nucleus AP, airplane mode) | [docs/02-lineageos-pixel4xl.md](docs/02-lineageos-pixel4xl.md) |
-| 3 | Build the dashboard app | Not started | — |
+| 3 | Build the dashboard app | Spec drafted — open decisions pending | [docs/03-dashboard-app.md](docs/03-dashboard-app.md) |
+
+Next session: start from [docs/HANDOFF.md](docs/HANDOFF.md).
