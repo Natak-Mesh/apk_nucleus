@@ -88,7 +88,8 @@ fun ShellScreen(vm: ShellViewModel = viewModel()) {
 /**
  * Log pages (web: stickBottom) keep the newest line in view: after a rebuild,
  * jump to the bottom if the list was parked there, or on page entry / send
- * (stickJump); otherwise leave the scroll where the operator put it.
+ * (stickJump); otherwise leave the scroll where the operator put it. Also
+ * re-pin when the list viewport shrinks (keyboard opening) while at the bottom.
  */
 @Composable
 private fun StickBottom(s: ShellState, listState: LazyListState) {
@@ -98,6 +99,13 @@ private fun StickBottom(s: ShellState, listState: LazyListState) {
   LaunchedEffect(listState, s.page.key) {
     snapshotFlow { listState.isScrollInProgress to listState.canScrollForward }
       .collect { (scrolling, canFwd) -> if (scrolling) pinned = !canFwd }
+  }
+  LaunchedEffect(listState, s.page.key) {
+    snapshotFlow { listState.layoutInfo.viewportSize.height }
+      .collect {
+        val total = listState.layoutInfo.totalItemsCount
+        if (pinned && total > 0) listState.scrollToItem(total - 1)
+      }
   }
   LaunchedEffect(s.items, s.stickJump) {
     val total = listState.layoutInfo.totalItemsCount

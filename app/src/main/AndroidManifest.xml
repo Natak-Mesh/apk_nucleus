@@ -19,10 +19,13 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:windowSoftInputMode="adjustResize"
         android:theme="@style/Theme.Nucleus">
+        <!-- adjustResize must be on the activity (ignored on <application>);
+             otherwise the window pans on top of Compose's IME padding and the
+             compose dock is shoved to the top over the chat log. -->
         <activity
             android:name=".MainActivity"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
