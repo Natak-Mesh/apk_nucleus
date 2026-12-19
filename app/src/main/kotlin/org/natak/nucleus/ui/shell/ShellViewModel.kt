@@ -119,12 +119,14 @@ class ShellViewModel(app: Application) : AndroidViewModel(app), Shell {
     val s = _ui.value
     if (s.items.isEmpty() || s.page.dynamic != null) build(isRefresh = s.items.isNotEmpty())
     startTimer()
+    runCatching { s.page.onResume?.invoke(this) }
   }
 
   fun pause() {
     visible = false
     headerTimer?.cancel()
     stopTimer()
+    runCatching { _ui.value.page.onPause?.invoke(this) }
   }
 
   // ── Navigation (web: go / back) ─────────────────────────────────

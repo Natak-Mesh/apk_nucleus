@@ -60,7 +60,7 @@ I commit and push myself — **give me the git command, ask before committing.**
 
 ### Decisions (settled session 2 — `docs/03-dashboard-app.md` §6)
 Compose (Kotlin) · native Material look with the classic web colours · touch
-only (tap = ENTER, system Back = BACK) · voice handset = placeholder for now ·
+only (tap = ENTER, system Back = BACK) · voice handset = built on branch `ptt` ·
 build order below · `org.natak.nucleus` / "Nucleus" · minSdk 29, compile/target
 SDK 37 · debug-signed, `adb install`.
 
@@ -370,7 +370,7 @@ for `mc_chat` / `rns_chat`; WebSockets (`/api/v1/messaging/ws`,
 | 5 | `reticulum`, `rns_node`, `rns_rnode`, `rns_modem73`, `rns_heard`, `rns_add`, `rns_chat`, `rns_contact` | DM WebSocket, read marks |
 | 6 | `config`, `update`, `node` | `node` also gets theme select (5 themes) + node-address override |
 | 7 | `tak`, `halow`, `tailscale`, `voice` (page) | TAK cert download; HALOW can't be tested on node 42 (no radio) |
-| later | `/voice` handset | placeholder for now (decision 4); protocol in §7 |
+| later | `/voice` handset | **Built** on branch `ptt` (page `voice_ptt`, `net/VoiceLink.kt`, `ui/shell/HandsetView.kt`); see `03-dashboard-app.md` §3.35 |
 
 Per group: write code → give me the build command → I install → you check on
 the phone (screenshot: `adb exec-out screencap -p > /tmp/s.png`, then read it)

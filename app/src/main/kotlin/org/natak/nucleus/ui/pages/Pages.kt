@@ -52,6 +52,14 @@ object Pages {
           onEnter = { MSG_WS.open(it) }, onLeave = { MSG_WS.close() }, build = ::buildRnsChat),
         PageDef("rns_contact", "Contact", "reticulum", 5000, build = ::buildRnsContact),
         PageDef("voice", "Voice", "voice", 5000, build = ::buildVoice),
+        // App-only page for the web's standalone /voice handset (voice.html).
+        // The link (mic, speaker, socket) only runs while this page is on screen.
+        PageDef("voice_ptt", "Voice Handset", "voice", null,
+          onEnter = { VOICE.open(it.api) },
+          onLeave = { VOICE.close() },
+          onPause = { VOICE.close() },
+          onResume = { VOICE.open(it.api) },
+          build = ::buildVoicePtt),
       )
       .associateBy { it.key }
 

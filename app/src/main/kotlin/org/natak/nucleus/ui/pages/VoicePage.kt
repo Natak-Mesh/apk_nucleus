@@ -8,6 +8,7 @@ import org.natak.nucleus.net.jobj
 import org.natak.nucleus.net.js
 import org.natak.nucleus.net.str
 import org.natak.nucleus.net.truthy
+import org.natak.nucleus.net.VoiceLink
 import org.natak.nucleus.ui.shell.C
 import org.natak.nucleus.ui.shell.Item
 import org.natak.nucleus.ui.shell.PageCtx
@@ -26,12 +27,17 @@ suspend fun setVoiceChannel(s: Shell) {
 }
 
 /**
- * The soft-PTT handset (/voice) is a placeholder in the app for now
- * (docs/03-dashboard-app.md decision 4).
+ * The soft-PTT handset link (web: /voice → voice.html over /voice-ws). One per
+ * app; opened on entering `voice_ptt`, closed on leaving it or on app pause.
  */
-private val handset = Item.Button("» Open soft-PTT handset (/voice)") {
-  it.msg("soft-PTT handset is not built in the app yet", false)
-}
+val VOICE = VoiceLink()
+
+/** web: <a href="/voice"> — the handset page in the app. */
+private val handset = Item.Nav("» Open soft-PTT handset (/voice)", "voice_ptt")
+
+/** The handset page (web: voice.html): everything renders live from VOICE.state. */
+@Suppress("UNUSED_PARAMETER")
+suspend fun buildVoicePtt(ctx: PageCtx): List<Item> = listOf(Item.Handset(VOICE))
 
 /** web: PAGES.voice — voice daemon status + channel switch. */
 suspend fun buildVoice(ctx: PageCtx): List<Item> {
