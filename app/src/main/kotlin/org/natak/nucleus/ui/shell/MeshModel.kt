@@ -5,7 +5,7 @@ package org.natak.nucleus.ui.shell
 // those tables kept on screen. Built by MonitorPage.kt, drawn by MeshView.kt.
 
 /** A multi-hop route nested under the peer link it leaves on (its next hop). */
-data class MeshRoute(val node: String, val cost: String, val seen: String)
+data class MeshRoute(val node: String, val cost: String)
 
 /** One radio link to a direct peer (web: one row of the Wifi / HaLow mesh peers table). */
 data class MeshLink(
@@ -13,8 +13,6 @@ data class MeshLink(
   val linkPct: Int?,
   val signalDbm: Int?,
   val seen: String,
-  /** This node's direct route to the peer goes over this link. */
-  val inUse: Boolean,
   /** Reachable routes whose next hop is this peer on this radio. */
   val routes: List<MeshRoute>,
 )
@@ -34,19 +32,9 @@ data class MeshLost(val node: String, val ago: String)
 
 data class MeshState(val peers: List<MeshPeer>, val unmatched: List<MeshUnmatched>, val lost: List<MeshLost>)
 
-/** A Meshtastic node (web: one row of the Meshtastic Nodes table). */
-data class LoraNode(
-  val name: String,
-  val heard: String,
-  val recent: Boolean,
-  val snr: Double?,
-  val snrText: String,
-  val hops: String,
-)
-
-// Thresholds (app-only; the web tables do not colour these values). Bar
-// length / bar count carry the level too, so themes whose ok/warn/off are
-// close in colour (night) still read correctly.
+// Thresholds (app-only; the web tables do not colour these values). The Link %
+// bar length carries the level too, so themes whose ok/warn/off are close in
+// colour (night) still read correctly; signal is coloured text only.
 
 /** Link %: >= 80 ok, 50-79 warn, < 50 off. */
 internal fun linkCls(pct: Int?): C =
@@ -57,31 +45,11 @@ internal fun linkCls(pct: Int?): C =
     else -> C.Off
   }
 
-/** Signal dBm -> 0..4 bars: >= -60 four, >= -70 three, >= -80 two, else one (0 = unknown). */
-internal fun signalLevel(dbm: Int?): Int =
+/** Signal dBm: >= -60 ok, -61..-80 warn, < -80 off. */
+internal fun signalCls(dbm: Int?): C =
   when {
-    dbm == null -> 0
-    dbm >= -60 -> 4
-    dbm >= -70 -> 3
-    dbm >= -80 -> 2
-    else -> 1
-  }
-
-/** LoRa SNR dB -> 0..4 bars: >= 0 four, >= -5 three, >= -10 two, else one (0 = unknown). */
-internal fun snrLevel(snr: Double?): Int =
-  when {
-    snr == null -> 0
-    snr >= 0 -> 4
-    snr >= -5 -> 3
-    snr >= -10 -> 2
-    else -> 1
-  }
-
-/** Bar count -> colour class (4/3 ok, 2 warn, 1 off, 0 dim). */
-internal fun levelCls(level: Int): C =
-  when (level) {
-    0 -> C.Dim
-    1 -> C.Off
-    2 -> C.Warn
-    else -> C.Ok
+    dbm == null -> C.Dim
+    dbm >= -60 -> C.Ok
+    dbm >= -80 -> C.Warn
+    else -> C.Off
   }

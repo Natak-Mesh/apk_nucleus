@@ -13,7 +13,6 @@ import org.natak.nucleus.net.truthy
 import org.natak.nucleus.ui.shell.Block
 import org.natak.nucleus.ui.shell.C
 import org.natak.nucleus.ui.shell.Item
-import org.natak.nucleus.ui.shell.LoraNode
 import org.natak.nucleus.ui.shell.MeshLink
 import org.natak.nucleus.ui.shell.MeshLost
 import org.natak.nucleus.ui.shell.MeshPeer
@@ -22,6 +21,7 @@ import org.natak.nucleus.ui.shell.MeshState
 import org.natak.nucleus.ui.shell.MeshUnmatched
 import org.natak.nucleus.ui.shell.PageCtx
 import org.natak.nucleus.ui.shell.b
+import org.natak.nucleus.ui.shell.cell
 import org.natak.nucleus.ui.shell.content
 import org.natak.nucleus.ui.shell.t
 
@@ -89,7 +89,6 @@ private fun meshState(wifi: List<JsonElement>, halow: List<JsonElement>, meshNod
 
   val nested = mutableMapOf<Pair<String, String>, MutableList<MeshRoute>>() // (peerKey, iface) -> routes
   val summary = mutableMapOf<String, Pair<String, C>>()
-  val inUse = mutableSetOf<Pair<String, String>>()
   val unmatched = mutableListOf<MeshUnmatched>()
   val lost = mutableListOf<MeshLost>()
 
@@ -106,7 +105,6 @@ private fun meshState(wifi: List<JsonElement>, halow: List<JsonElement>, meshNod
     if (r["direct"].truthy) {
       val p = findPeer(iface, node)
       if (p != null && iface != null) {
-        inUse += peerKey(p) to iface
         summary[node] = "direct · ${radioLabel(iface)} · cost $cost" to C.Plain
       } else {
         unmatched += MeshUnmatched(node, "direct", radioLabel(iface), cost)
@@ -115,7 +113,7 @@ private fun meshState(wifi: List<JsonElement>, halow: List<JsonElement>, meshNod
       val via = r["via"].str
       val p = findPeer(iface, via)
       if (p != null && iface != null) {
-        nested.getOrPut(peerKey(p) to iface) { mutableListOf() } += MeshRoute(node, cost, peerSeen(p))
+        nested.getOrPut(peerKey(p) to iface) { mutableListOf() } += MeshRoute(node, cost)
         // A node that is also a radio peer, but routed through another node.
         summary[node] = "next hop ${via ?: "—"} · ${radioLabel(iface)} · cost $cost" to C.Plain
       } else {
@@ -132,7 +130,6 @@ private fun meshState(wifi: List<JsonElement>, halow: List<JsonElement>, meshNod
         linkPct = p["link_pct"].int,
         signalDbm = p["signal_avg_dbm"].int,
         seen = peerSeen(p),
-        inUse = (key to iface) in inUse,
         routes = nested[key to iface].orEmpty().sortedBy { ipSortKey(it.node) },
       )
     }, route, cls)
@@ -175,18 +172,13 @@ suspend fun buildMonitor(ctx: PageCtx): List<Item> {
     } else if (nodes.isEmpty()) {
       off("no LoRa nodes heard in the last 15 min")
     } else {
-      add(Block.Lora(nodes.map { n ->
+      table(listOf("Node", "Heard", "SNR", "Hops"), nodes.map { n ->
         val lh = n["last_heard"].num
         val recent = lh != null && lh != 0.0 && (now() - lh) < 300
-        LoraNode(
-          name = mcNodeName(n),
-          heard = ago(lh),
-          recent = recent,
-          snr = n["snr"].num,
-          snrText = if (!n["snr"].isNull) n["snr"].js else "—",
-          hops = if (!n["hops_away"].isNull) n["hops_away"].js else "—",
-        )
-      }))
+        listOf(cell(mcNodeName(n)), cell(ago(lh), if (recent) C.Ok else C.Warn),
+          cell(if (!n["snr"].isNull) n["snr"].js else "—"),
+          cell(if (!n["hops_away"].isNull) n["hops_away"].js else "—"))
+      })
     }
     if (loraRxOnly) hint("receive-only — this node hears LoRa nodes but does not transmit")
   }

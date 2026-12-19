@@ -55,9 +55,6 @@ sealed interface Block {
 
   /** App-only: monitor mesh view — peers per radio with next-hop routes nested (MeshView.kt). */
   data class Mesh(val view: MeshState) : Block
-
-  /** App-only: monitor Meshtastic nodes with heard dot + SNR bars (MeshView.kt). */
-  data class Lora(val nodes: List<LoraNode>) : Block
 }
 
 // ── Small builders (keep page code close to the web's html strings) ──
