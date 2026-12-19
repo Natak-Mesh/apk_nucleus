@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Job
 import org.natak.nucleus.data.Prefs
 import org.natak.nucleus.net.NodeApi
+import org.natak.nucleus.net.VoiceLink
 
 /**
  * One dashboard page, mirroring an entry of `const PAGES` in V3_OS
@@ -21,6 +22,9 @@ class PageDef(
   val stickBottom: Boolean = false,
   val onEnter: ((Shell) -> Unit)? = null,
   val onLeave: ((Shell) -> Unit)? = null,
+  /** App-only: the app went to / came back from the background on this page. */
+  val onPause: ((Shell) -> Unit)? = null,
+  val onResume: ((Shell) -> Unit)? = null,
   val build: suspend (PageCtx) -> List<Item>,
 )
 
@@ -137,4 +141,10 @@ sealed interface Item {
     val onChange: (String) -> Unit,
     val onSubmit: suspend (Shell, String) -> Unit,
   ) : Item
+
+  /**
+   * App-only: the soft-PTT handset (web: voice.html — hold-to-talk can't be
+   * expressed as tap rows). Renders live from the link's state (HandsetView.kt).
+   */
+  class Handset(val link: VoiceLink) : Item
 }

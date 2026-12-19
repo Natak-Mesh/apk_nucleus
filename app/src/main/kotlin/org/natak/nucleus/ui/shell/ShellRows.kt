@@ -33,6 +33,7 @@ internal fun ItemRow(it: Item, vm: ShellViewModel) {
   when (it) {
     is Item.Content -> ContentView(it.blocks)
     is Item.Compose -> {} // pinned in the dock under the list
+    is Item.Handset -> HandsetView(it.link)
     is Item.Nav ->
       RowBox(onClick = { vm.tapNav(it) }) {
         Text(it.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,

@@ -9,15 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -32,12 +29,13 @@ import org.natak.nucleus.ui.theme.NucleusColors
 internal fun MeshViewBlock(v: MeshState) {
   val small = MaterialTheme.typography.bodySmall
   Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (v.peers.isNotEmpty()) LinkHeader()
     for (p in v.peers) PeerCard(p)
     if (v.unmatched.isNotEmpty()) {
       SubHead("Unmatched routes")
       for (u in v.unmatched) {
         Text(
-          annotated(tx(b(u.node), "  ${u.via} · ${u.radio} · cost ${u.cost} · seen —"), NucleusColors.warn),
+          annotated(tx(b(u.node), "  ${u.via} · ${u.radio} · cost ${u.cost}"), NucleusColors.warn),
           style = small,
         )
       }
@@ -91,7 +89,23 @@ private fun PeerCard(p: MeshPeer) {
   }
 }
 
-/** radio · link bar + % · signal bars + dBm · seen · ● in use */
+/**
+ * Column labels for the radio rows (web: Link / Signal / Seen headers).
+ * Same widths as LinkRow; start padding = card border (1) + card padding (10).
+ */
+@Composable
+private fun LinkHeader() {
+  val small = MaterialTheme.typography.bodySmall
+  val dim = NucleusColors.textDim
+  Row(Modifier.padding(start = 11.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Text("Radio", style = small, color = dim, modifier = Modifier.width(40.dp))
+    Text("Link", style = small, color = dim, modifier = Modifier.width(84.dp)) // bar 44 + gap 6 + % 34
+    Text("Signal", style = small, color = dim, modifier = Modifier.width(56.dp))
+    Text("Seen", style = small, color = dim)
+  }
+}
+
+/** radio · link bar + % · dBm · seen (the link bar is the only graphic) */
 @Composable
 private fun LinkRow(l: MeshLink) {
   val small = MaterialTheme.typography.bodySmall
@@ -104,10 +118,13 @@ private fun LinkRow(l: MeshLink) {
       color = color(linkCls(l.linkPct)),
       modifier = Modifier.width(34.dp),
     )
-    Bars(signalLevel(l.signalDbm), Modifier.size(16.dp, 12.dp))
-    Text(l.signalDbm?.let { "$it dBm" } ?: "—", style = small, color = NucleusColors.text, modifier = Modifier.width(56.dp))
+    Text(
+      l.signalDbm?.let { "$it dBm" } ?: "—",
+      style = small,
+      color = color(signalCls(l.signalDbm)),
+      modifier = Modifier.width(56.dp),
+    )
     Text(l.seen, style = small, color = NucleusColors.text, modifier = Modifier.weight(1f))
-    if (l.inUse) Text("● in use", style = small, color = NucleusColors.ok)
   }
 }
 
@@ -120,7 +137,7 @@ private fun RouteRow(r: MeshRoute, last: Boolean) {
       style = small.copy(fontFamily = FontFamily.Monospace),
       color = NucleusColors.textDim,
     )
-    Text(annotated(tx(b(r.node), "  cost ${r.cost} · seen ${r.seen}"), NucleusColors.text), style = small)
+    Text(annotated(tx(b(r.node), "  cost ${r.cost}"), NucleusColors.text), style = small)
   }
 }
 
@@ -132,60 +149,6 @@ private fun PctBar(pct: Int?, modifier: Modifier) {
   Canvas(modifier) {
     drawRect(track)
     if (pct != null) drawRect(fill, size = Size(size.width * pct.coerceIn(0, 100) / 100f, size.height))
-  }
-}
-
-/** Four rising bars, the first [level] filled (0 = unknown, all empty). */
-@Composable
-private fun Bars(level: Int, modifier: Modifier) {
-  val on = color(levelCls(level))
-  val off = NucleusColors.border
-  Canvas(modifier) {
-    val n = 4
-    val gap = 1.dp.toPx()
-    val w = (size.width - gap * (n - 1)) / n
-    for (i in 0 until n) {
-      val h = size.height * (i + 1) / n
-      drawRect(if (i < level) on else off, topLeft = Offset(i * (w + gap), size.height - h), size = Size(w, h))
-    }
-  }
-}
-
-/** web: Meshtastic Nodes table (Node, Heard, SNR, Hops) with a heard dot and SNR bars. */
-@Composable
-internal fun LoraViewBlock(nodes: List<LoraNode>) {
-  val small = MaterialTheme.typography.bodySmall
-  val dim = NucleusColors.textDim
-  Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-      Text("Node", style = small, color = dim, modifier = Modifier.weight(1f).padding(start = 14.dp))
-      Text("Heard", style = small, color = dim, modifier = Modifier.width(44.dp))
-      Text("SNR", style = small, color = dim, modifier = Modifier.width(72.dp))
-      Text("Hops", style = small, color = dim, modifier = Modifier.width(36.dp))
-    }
-    HorizontalDivider(color = NucleusColors.border)
-    for (n in nodes) {
-      val heard = if (n.recent) NucleusColors.ok else NucleusColors.warn
-      Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-      ) {
-        Canvas(Modifier.size(8.dp)) { drawCircle(heard) }
-        Text(n.name, style = small, color = NucleusColors.text, modifier = Modifier.weight(1f))
-        Text(n.heard, style = small, color = heard, modifier = Modifier.width(44.dp))
-        Row(
-          Modifier.width(72.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-          Bars(snrLevel(n.snr), Modifier.size(16.dp, 12.dp))
-          Text(n.snrText, style = small, color = NucleusColors.text)
-        }
-        Text(n.hops, style = small, color = NucleusColors.text, modifier = Modifier.width(36.dp))
-      }
-      HorizontalDivider(color = NucleusColors.border)
-    }
   }
 }
 

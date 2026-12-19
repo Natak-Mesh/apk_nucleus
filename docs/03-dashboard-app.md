@@ -439,6 +439,29 @@ playback. Protocol (from `voice.html`):
 - Reconnect 1.5 s after close. Web forces HTTPS only for browser mic access;
   nginx proxies `/voice-ws` on :80 and :443 to the daemon (127.0.0.1:5557).
 
+**In the app** (page `voice_ptt` "Voice Handset", opened from the Voice page's
+"» Open soft-PTT handset (/voice)"):
+- `net/VoiceLink.kt`: `ws://<gateway>/voice-ws` (plain HTTP :80 — no HTTPS
+  needed in an app); `hello` on open; reconnect 1.5 s after a drop; status
+  pushes update node / headset / link / PTT warning / channels / transport /
+  stream / talkers (messages with a `type` other than `status`, e.g. `texts`,
+  are ignored).
+- TX: `AudioRecord` 16 kHz mono PCM16, source `VOICE_COMMUNICATION` plus
+  AEC / NS / AGC effects where available, 640-byte frames. `ptt down:true` is
+  sent only once the mic is recording and TALK is still held (release during
+  setup never latches); `ptt down:false` on release, page leave or app pause.
+- RX: `AudioTrack` 16 kHz (media / loudspeaker), 4-frame (80 ms) prime, queue
+  capped at 8 frames (drop oldest), re-prime after an underrun.
+- `RECORD_AUDIO` declared; asked on the first TALK press.
+- UI (`ui/shell/HandsetView.kt`, item `Item.Handset`): node · headset · link,
+  warn boxes, round press-and-hold TALK (red while talking), Transport picks
+  (IP Mesh / LoRa (streaming) — LoRa only if `stream.enabled && ready`;
+  locked while talking), Channel picks, Receiving tags.
+- The link only runs while the page is on screen (`onEnter`/`onResume` open,
+  `onLeave`/`onPause` close — new `PageDef.onPause/onResume` hooks). No
+  background talk/listen (would need a foreground service). No Spacebar /
+  volume-key PTT.
+
 ---
 
 ## 4. Endpoint inventory used by the dashboard
@@ -489,7 +512,7 @@ Cross-checked against the V3_OS 0.26.3 backend (`api.py` + routers): all present
 | 1 | UI toolkit | **Jetpack Compose** (Kotlin) |
 | 2 | Look | **Native Material**, showing the same pages / values / actions as the web UI |
 | 3 | Navigation | **Touch only**: tap = ENTER, system Back = BACK (no on-screen ▲ ▼ ENTER BACK) |
-| 4 | Voice handset (`/voice`) | **Placeholder** screen for now; implement later |
+| 4 | Voice handset (`/voice`) | ~~Placeholder for now~~ → **Built** (branch `ptt`, 2026-12-19): app page `voice_ptt`, see §3.35 |
 | 5 | Build order | shell + header + home → monitor → radios → meshtastic → reticulum → config / update / node → rest |
 | 6 | Package / app name | **`org.natak.nucleus`** / **"Nucleus"** |
 | 7 | Min SDK | **29** (Android 10+); compileSdk / targetSdk 37 |
@@ -514,4 +537,4 @@ colours.
 | 2026-12-06 | First run on phone | "failed to connect to 10.20.42.1:80": Android 17 (targetSdk 37) blocks LAN traffic without runtime permission `ACCESS_LOCAL_NETWORK`. Fix: declared in manifest + requested at launch in `MainActivity` |
 | 2026-12-06 | After granting Nearby devices: same error | LineageOS firewall had the app blocked (`dumpsys netpolicy`: `UID=10201 policy=262144 (REJECT_ALL)`). Fix on phone: Settings → Apps → Nucleus → Mobile data & Wi-Fi → Network access ON. Documented in `04-install-on-a-phone.md` |
 | 2026-12-06 | **Group 1 tested on Pixel 4 XL vs node 42** | Works: header `node 0042-nucleus`, `ip 10.20.1.42`, `mesh 1 node` (green); Main Menu matches web order, TAK SERVER shown, HALOW hidden (radio not present). Not yet checked by Nathan: `?` help, ● markers, Back from placeholder pages |
-| 2026-12-07 | **Monitor page: app-only mesh view (approved deviation from the web layout)** | Web's Wifi / HaLow peers + Mesh routes tables replaced by one card per direct peer (`ui/shell/MeshModel.kt`, `MeshView.kt`, built in `MonitorPage.kt`). Each card: a row per radio the peer is linked on (WiFi and/or HaLow at the same time) with Link % bar, signal bars + dBm, Seen; `● in use` on the radio of the direct route; route summary (direct / next hop · radio · cost). Multi-hop routes nested under the radio link of their next hop (`via` + `iface`) with cost + seen (= next hop's inactive time, as the web). Unreachable nodes: "LOST — node · lost <age>" only (no last route). Reachable route whose next hop is not in that radio's peer list: "UNMATCHED ROUTES" (warn). Peer without a route: "no route yet". Meshtastic table kept (Node, Heard, SNR, Hops) with heard dot + SNR bars. Thresholds (app-only): link ≥80 ok / ≥50 warn / else off; signal bars ≥−60/−70/−80 dBm; SNR bars ≥0/−5/−10 dB. Same endpoints, alerts, empty messages, 5 s refresh |
+| 2026-12-07 | **Monitor page: app-only mesh view (approved deviation from the web layout)** | Web's Wifi / HaLow peers + Mesh routes tables replaced by one card per direct peer (`ui/shell/MeshModel.kt`, `MeshView.kt`, built in `MonitorPage.kt`). Each card: a row per radio the peer is linked on (WiFi and/or HaLow at the same time) with Link % bar + %, signal dBm (coloured text), Seen; route summary (direct / next hop · radio · cost). Multi-hop routes nested under the radio link of their next hop (`via` + `iface`) with cost (their seen = the radio row above, not repeated). Unreachable nodes: "LOST — node · lost <age>" only (no last route). Reachable route whose next hop is not in that radio's peer list: "UNMATCHED ROUTES" (warn). Peer without a route: "no route yet". Meshtastic Nodes stays the plain web table. Link % bar is the only graphic (signal bars / SNR bars / heard dot dropped as visually inconsistent). Thresholds (app-only): link ≥80 ok / ≥50 warn / else off; signal ≥−60 ok / ≥−80 warn / else off. Same endpoints, alerts, empty messages, 5 s refresh |
