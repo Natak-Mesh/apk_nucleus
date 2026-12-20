@@ -23,14 +23,8 @@ import kotlinx.coroutines.launch
 import org.natak.nucleus.NucleusApp
 import org.natak.nucleus.ui.pages.Pages
 
-/** Header value colour class (web: #hdr .v / .up / .down / .warn). */
-enum class Cls { Plain, Up, Down, Warn }
-
 data class Header(
   val node: String = "—",
-  val ip: String = "—",
-  val mesh: String = "—",
-  val meshCls: Cls = Cls.Plain,
 )
 
 /** Help panel content: null while loading (web: "loading help…"). */

@@ -118,7 +118,7 @@ private fun StickBottom(s: ShellState, listState: LazyListState) {
   }
 }
 
-/** web: #hdr — node · ip · mesh · ? */
+/** web: #hdr — node · ? */
 @Composable
 private fun HeaderBar(h: Header, onHelp: () -> Unit) {
   Surface(color = NucleusColors.card) {
@@ -127,16 +127,7 @@ private fun HeaderBar(h: Header, onHelp: () -> Unit) {
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      KV("node", h.node, NucleusColors.text, Modifier.weight(1.4f))
-      KV("ip", h.ip, NucleusColors.text, Modifier.weight(1.1f))
-      val meshColor =
-        when (h.meshCls) {
-          Cls.Up -> NucleusColors.ok
-          Cls.Down -> NucleusColors.off
-          Cls.Warn -> NucleusColors.warn
-          Cls.Plain -> NucleusColors.text
-        }
-      KV("mesh", h.mesh, meshColor, Modifier.weight(1f))
+      KV("node", h.node, NucleusColors.text, Modifier.weight(1f))
       IconButton(onClick = onHelp) {
         Text("?", style = MaterialTheme.typography.titleLarge, color = NucleusColors.accent)
       }
